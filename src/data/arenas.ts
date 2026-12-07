@@ -1,0 +1,72 @@
+import type { ArenaConfig, ArenaId } from './types';
+
+export const ARENAS: Record<ArenaId, ArenaConfig> = {
+  namek: {
+    id: 'namek',
+    name: 'PLANET NAMEK',
+    subtitle: 'Emerald Skies & Limestone Spires',
+    skyTop: '#0E4D48',
+    skyMid: '#248F7E',
+    skyHorizon: '#9EE8C8',
+    sunColor: '#FFF5B8',
+    sunGlow: 'rgba(255, 244, 170, 0.35)',
+    farHillColor: '#1F7A6B',
+    midHillColor: '#2E9680',
+    groundTop: '#56B87A',
+    groundTrim: '#3C8F5F',
+    groundDeep: '#1E4A3E',
+    ambientTint: 'rgba(64, 214, 168, 0.08)',
+    props: [
+      { kind: 'ajisa_tree', x: 185, yOffset: -8, scale: 3, hp: 90 },
+      { kind: 'namek_spire', x: 430, yOffset: -6, scale: 3, hp: 110 },
+      { kind: 'crystal_cluster', x: 850, yOffset: -4, scale: 3, hp: 85 },
+      { kind: 'ajisa_tree', x: 1095, yOffset: -8, scale: 3, hp: 90 },
+    ],
+  },
+  tournament: {
+    id: 'tournament',
+    name: 'WORLD TOURNAMENT',
+    subtitle: 'Sunlit Tenkaichi Stone Arena',
+    skyTop: '#1D4E89',
+    skyMid: '#4A90D9',
+    skyHorizon: '#F9D699',
+    sunColor: '#FFF0B3',
+    sunGlow: 'rgba(255, 210, 115, 0.38)',
+    farHillColor: '#486F9C',
+    midHillColor: '#7A8C99',
+    groundTop: '#E4D8C1',
+    groundTrim: '#B8A68C',
+    groundDeep: '#5C5044',
+    ambientTint: 'rgba(255, 196, 92, 0.08)',
+    props: [
+      { kind: 'dragon_pillar', x: 155, yOffset: -10, scale: 3, hp: 130 },
+      { kind: 'dragon_pillar', x: 1125, yOffset: -10, scale: 3, hp: 130 },
+    ],
+  },
+  hyperbolic: {
+    id: 'hyperbolic',
+    name: 'HYPERBOLIC CHAMBER',
+    subtitle: 'Infinite Time-Dilated Sanctuary',
+    skyTop: '#D8DCE3',
+    skyMid: '#EDF0F5',
+    skyHorizon: '#FFFFFF',
+    sunColor: '#FFFFFF',
+    sunGlow: 'rgba(255, 255, 255, 0.45)',
+    farHillColor: '#D2D7E0',
+    midHillColor: '#C5CBD6',
+    groundTop: '#F3F4F6',
+    groundTrim: '#C9CFD9',
+    groundDeep: '#8D95A5',
+    ambientTint: 'rgba(218, 58, 0, 0.04)',
+    props: [
+      { kind: 'hourglass', x: 210, yOffset: -10, scale: 3, hp: 120 },
+      { kind: 'hourglass', x: 1070, yOffset: -10, scale: 3, hp: 120 },
+    ],
+  },
+};
+
+export const ARENA_LIST: ArenaConfig[] = [
+  ARENAS.namek,
+  ARENAS.tournament,
+  ARENAS.hyperbolic,
+];

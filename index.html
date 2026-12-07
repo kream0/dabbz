@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DABBZ // HYPER STACK — Excalibur.js 2D DBZ Parametric Fighter</title>
+    <meta
+      name="description"
+      content="Dragon Ball Z inspired 2D fighting game built on Excalibur.js with real-time Parametric Sprite Stacking, 3 progressively unlockable abilities per fighter, Beam Clashes, and an interactive Forge Studio."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main id="app">
+      <!-- Excalibur.js Game Stage -->
+      <section id="stage-shell" aria-label="Game Viewport">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- BATTLE HUD OVERLAY -->
+        <div id="battle-hud" class="hidden" aria-live="polite">
+          <!-- Top Bar -->
+          <header class="hud-top">
+            <!-- P1 Block -->
+            <div class="hud-fighter hud-p1">
+              <div class="hud-fighter-head">
+                <div class="hud-name-group">
+                  <span class="hud-slot">P1</span>
+                  <strong id="p1-name">KAIRO</strong>
+                  <span id="p1-form-badge" class="form-badge">LV 0 / 3</span>
+                </div>
+                <span id="p1-pl" class="hud-pl">PL 9,000</span>
+              </div>
+              <div class="bar-track hp-track">
+                <div id="p1-hp-fill" class="bar-fill hp-fill" style="width: 100%"></div>
+                <span id="p1-hp-text" class="bar-label">1000 / 1000</span>
+              </div>
+              <div class="bar-row-sub">
+                <div class="bar-track ki-track">
+                  <div id="p1-ki-fill" class="bar-fill ki-fill" style="width: 30%"></div>
+                </div>
+                <div class="bar-track xp-track">
+                  <div id="p1-xp-fill" class="bar-fill xp-fill" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="hud-sub-meta">
+                <span id="p1-xp-label" class="xp-label">NEXT ABILITY: 0 / 100 XP</span>
+                <span id="p1-combo" class="combo-pill hidden">2 HIT COMBO</span>
+              </div>
+            </div>
+
+            <!-- Center Clock & Controls -->
+            <div class="hud-center">
+              <div id="hud-mode-badge" class="mode-badge">Z-ESCALATION</div>
+              <div id="hud-timer" class="hud-timer">99</div>
+              <div class="hud-quick-actions">
+                <button id="hud-mute-btn" type="button" class="icon-btn" title="Toggle Sound">SFX</button>
+                <button id="hud-pause-btn" type="button" class="icon-btn" title="Pause / Menu">MENU</button>
+              </div>
+            </div>
+
+            <!-- P2 Block -->
+            <div class="hud-fighter hud-p2">
+              <div class="hud-fighter-head">
+                <span id="p2-pl" class="hud-pl">PL 9,000</span>
+                <div class="hud-name-group">
+                  <span id="p2-form-badge" class="form-badge">LV 0 / 3</span>
+                  <strong id="p2-name">VEXOR</strong>
+                  <span class="hud-slot slot-p2">P2</span>
+                </div>
+              </div>
+              <div class="bar-track hp-track bar-rtl">
+                <div id="p2-hp-fill" class="bar-fill hp-fill" style="width: 100%"></div>
+                <span id="p2-hp-text" class="bar-label">960 / 960</span>
+              </div>
+              <div class="bar-row-sub">
+                <div class="bar-track xp-track bar-rtl">
+                  <div id="p2-xp-fill" class="bar-fill xp-fill" style="width: 0%"></div>
+                </div>
+                <div class="bar-track ki-track bar-rtl">
+                  <div id="p2-ki-fill" class="bar-fill ki-fill" style="width: 30%"></div>
+                </div>
+              </div>
+              <div class="hud-sub-meta hud-sub-meta-right">
+                <span id="p2-combo" class="combo-pill hidden">2 HIT COMBO</span>
+                <span id="p2-xp-label" class="xp-label">NEXT ABILITY: 0 / 100 XP</span>
+              </div>
+            </div>
+          </header>
+
+          <!-- Training Lab Toolbar -->
+          <div id="training-toolbar" class="training-toolbar hidden">
+            <button id="btn-train-unlock" type="button" class="mini-btn">Unlock All Tiers (P1 + P2)</button>
+            <button id="btn-train-refill" type="button" class="mini-btn">Refill HP & Ki</button>
+          </div>
+
+          <!-- Dynamic Ability Unlock / Awakening Callout Banner -->
+          <div id="unlock-banner" class="unlock-banner hidden">
+            <div id="unlock-kicker" class="unlock-kicker">TIER I UNLOCKED</div>
+            <div id="unlock-title" class="unlock-title">SOLAR KI VOLLEY</div>
+            <div id="unlock-sub" class="unlock-sub">Press [U] or [1] to unleash!</div>
+          </div>
+
+          <!-- Interactive Beam Clash Overlay -->
+          <div id="beam-clash-overlay" class="clash-overlay hidden">
+            <div class="clash-head">
+              <span>BEAM CLASH</span>
+              <span id="clash-timer">3.0s</span>
+            </div>
+            <div class="clash-meter">
+              <div id="clash-fill-p1" class="clash-fill-p1" style="width: 50%"></div>
+              <div class="clash-center-mark"></div>
+            </div>
+            <div class="clash-prompt">MASH [J / F / SPACE] TO OVERPOWER!</div>
+          </div>
+
+          <!-- Bottom Ability Docks: 3 Progressively Unlockable Abilities per Fighter -->
+          <footer class="hud-bottom">
+            <div id="p1-abilities" class="ability-dock">
+              <div class="ability-card is-locked">
+                <div class="ab-head"><span class="ab-tier">LOCKED</span><span class="ab-key">U</span></div>
+                <div class="ab-name">ABILITY I</div>
+                <div class="ab-bar"><div class="ab-progress"></div></div>
+                <div class="ab-meta">0 / 100 XP</div>
+              </div>
+              <div class="ability-card is-locked">
+                <div class="ab-head"><span class="ab-tier">LOCKED</span><span class="ab-key">I</span></div>
+                <div class="ab-name">ABILITY II</div>
+                <div class="ab-bar"><div class="ab-progress"></div></div>
+                <div class="ab-meta">0 / 280 XP</div>
+              </div>
+              <div class="ability-card is-locked is-ultimate">
+                <div class="ab-head"><span class="ab-tier">LOCKED</span><span class="ab-key">O</span></div>
+                <div class="ab-name">ULTIMATE</div>
+                <div class="ab-bar"><div class="ab-progress"></div></div>
+                <div class="ab-meta">0 / 500 XP</div>
+              </div>
+            </div>
+
+            <div class="hud-controls-hint">
+              <span>WASD Fly</span>
+              <span>J/K Combo</span>
+              <span>L Charge</span>
+              <span>Space Guard</span>
+              <span>Shift Vanish</span>
+              <span>U/I/O Abilities</span>
+            </div>
+
+            <div id="p2-abilities" class="ability-dock ability-dock-right">
+              <div class="ability-card is-locked">
+                <div class="ab-head"><span class="ab-tier">LOCKED</span><span class="ab-key">AI</span></div>
+                <div class="ab-name">ABILITY I</div>
+                <div class="ab-bar"><div class="ab-progress"></div></div>
+                <div class="ab-meta">0 / 100 XP</div>
+              </div>
+              <div class="ability-card is-locked">
+                <div class="ab-head"><span class="ab-tier">LOCKED</span><span class="ab-key">AI</span></div>
+                <div class="ab-name">ABILITY II</div>
+                <div class="ab-bar"><div class="ab-progress"></div></div>
+                <div class="ab-meta">0 / 280 XP</div>
+              </div>
+              <div class="ability-card is-locked is-ultimate">
+                <div class="ab-head"><span class="ab-tier">LOCKED</span><span class="ab-key">AI</span></div>
+                <div class="ab-name">ULTIMATE</div>
+                <div class="ab-bar"><div class="ab-progress"></div></div>
+                <div class="ab-meta">0 / 500 XP</div>
+              </div>
+            </div>
+          </footer>
+        </div>
+
+        <!-- PAUSE MODAL -->
+        <div id="pause-modal" class="modal-backdrop hidden">
+          <div class="modal-card">
+            <h2>BATTLE PAUSED</h2>
+            <p class="modal-sub">Adjust controls or return to the Fighter Command Hub.</p>
+            <div class="controls-grid">
+              <div><strong>Move / Z-Fly</strong><span>WASD (or Arrows in 1P)</span></div>
+              <div><strong>Light 4-Hit Combo</strong><span>J or F</span></div>
+              <div><strong>Heavy / Launch / Spike</strong><span>K or G (+ W to launch)</span></div>
+              <div><strong>Charge Ki & Mastery</strong><span>Hold L or H</span></div>
+              <div><strong>Guard / Perfect Deflect</strong><span>Space or Q</span></div>
+              <div><strong>Z-Vanish Teleport</strong><span>Left Shift or E (24 Ki)</span></div>
+              <div><strong>Unlockable Abilities I–III</strong><span>U / I / O or 1 / 2 / 3</span></div>
+              <div><strong>2P Local Controls</strong><span>Arrows · Numpad 1/2/3/0/Enter · 4/5/6</span></div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-resume" type="button" class="btn-primary">Resume Battle</button>
+              <button id="btn-restart" type="button" class="btn-secondary">Rematch</button>
+              <button id="btn-to-menu" type="button" class="btn-ghost">Fighter Select</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- POST-MATCH VICTORY / DOJO MASTERY MODAL -->
+        <div id="victory-modal" class="modal-backdrop hidden">
+          <div class="modal-card victory-card">
+            <div id="victory-kicker" class="victory-kicker">MATCH COMPLETE</div>
+            <h2 id="victory-headline">KAIRO WINS</h2>
+            <p id="victory-sub" class="modal-sub">Dojo Mastery Profile updated.</p>
+            <div class="victory-stats">
+              <div class="stat-box">
+                <span>MASTERY EARNED</span>
+                <strong id="stat-xp">+420 XP</strong>
+              </div>
+              <div class="stat-box">
+                <span>MAX COMBO</span>
+                <strong id="stat-combo">8 HITS</strong>
+              </div>
+              <div class="stat-box">
+                <span>BEAM CLASHES</span>
+                <strong id="stat-clashes">1 WON</strong>
+              </div>
+              <div class="stat-box">
+                <span>DOJO RANK</span>
+                <strong id="stat-rank">RANK 3</strong>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-victory-next" type="button" class="btn-primary">Rematch</button>
+              <button id="btn-victory-forge" type="button" class="btn-secondary">Open Forge Studio</button>
+              <button id="btn-victory-menu" type="button" class="btn-ghost">Command Hub</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TITLE & FIGHTER COMMAND HUB -->
+      <section id="menu-screen" class="menu-screen">
+        <header class="menu-topbar">
+          <div class="brand-lockup">
+            <span class="brand-mark"></span>
+            <div>
+              <h1>DABBZ // HYPER STACK</h1>
+              <p class="brand-sub">Excalibur.js v1.0 · Live Parametric Sprite Stacking · 3 Progressive Abilities per Fighter</p>
+            </div>
+          </div>
+          <div class="topbar-controls">
+            <button id="btn-menu-mute" type="button" class="btn-ghost">Sound: ON</button>
+            <button id="btn-open-forge" type="button" class="btn-secondary">Forge Sprite Studio</button>
+            <button id="btn-start-battle" type="button" class="btn-primary">Start Battle</button>
+          </div>
+        </header>
+
+        <div class="menu-body">
+          <!-- Left Column: Mode, Roster & Arena Selection -->
+          <div class="menu-col-left">
+            <div class="panel-block">
+              <div class="panel-label">Battle Mode</div>
+              <div class="segmented-row">
+                <button type="button" class="seg-btn is-active" data-mode="escalation">Z-Escalation (1P)</button>
+                <button type="button" class="seg-btn" data-mode="arcade">Arcade Gauntlet</button>
+                <button type="button" class="seg-btn" data-mode="versus2p">2P Versus</button>
+                <button type="button" class="seg-btn" data-mode="training">Training Lab</button>
+              </div>
+              <div id="difficulty-group" class="diff-row">
+                <span class="diff-label">AI Intensity</span>
+                <div class="segmented-row compact">
+                  <button type="button" class="seg-btn" data-diff="fighter">Fighter</button>
+                  <button type="button" class="seg-btn is-active" data-diff="warrior">Warrior</button>
+                  <button type="button" class="seg-btn" data-diff="ascended">Ascended</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <div class="panel-label-row">
+                <span class="panel-label">Select Fighters</span>
+                <div class="slot-switch">
+                  <button id="slot-pick-p1" type="button" class="slot-pill is-active">
+                    P1: <strong id="slot-p1-name">KAIRO</strong>
+                  </button>
+                  <button id="slot-pick-p2" type="button" class="slot-pill">
+                    P2: <strong id="slot-p2-name">VEXOR</strong>
+                  </button>
+                </div>
+              </div>
+              <div id="roster-grid" class="roster-grid"></div>
+            </div>
+
+            <div class="panel-block">
+              <div class="panel-label">Arena Stage (Destructible Sprite-Stacked Props)</div>
+              <div id="arena-grid" class="arena-grid"></div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Spinning Parametric Voxel Showcase + 3 Progressive Abilities -->
+          <div class="menu-col-right">
+            <div class="showcase-panel">
+              <canvas id="menu-showcase-canvas" width="560" height="245"></canvas>
+            </div>
+
+            <div class="panel-block inspector-panel">
+              <div class="inspector-header">
+                <div>
+                  <h2 id="inspector-name">KAIRO</h2>
+                  <div id="inspector-title" class="inspector-title">Ascendant Martial Artist · Balanced Rushdown</div>
+                </div>
+                <div id="inspector-record" class="inspector-record">DOJO RANK 1</div>
+              </div>
+              <p id="inspector-tagline" class="inspector-tagline"></p>
+              <div class="panel-label">3 Progressively Unlockable Abilities (Earned Live in Combat)</div>
+              <div id="inspector-abilities" class="inspector-abilities"></div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="menu-footer">
+          <span><strong>Controls (P1):</strong> WASD Move/Fly · J/F Light Combo · K/G Heavy Launch · L/H Charge Ki · Space Guard/Deflect · Shift Z-Vanish · U / I / O (or 1 / 2 / 3) Abilities I–III</span>
+          <span><strong>Beam Clash:</strong> Fire Beam Abilities simultaneously and mash Attack!</span>
+        </footer>
+      </section>
+
+      <!-- FORGE PARAMETRIC SPRITE-STACKING STUDIO OVERLAY -->
+      <section id="forge-overlay" class="forge-overlay hidden" aria-label="Parametric Sprite Stacking Studio">
+        <div class="forge-window">
+          <header class="forge-header">
+            <div class="forge-brand">
+              <span class="brand-mark"></span>
+              <strong>Forge</strong>
+              <span class="forge-sep">|</span>
+              <span>Parametric Sprite Stacking Studio</span>
+            </div>
+            <div id="forge-fighter-tabs" class="forge-tabs"></div>
+            <div class="forge-header-actions">
+              <button id="forge-reset-btn" type="button" class="btn-ghost">Reset</button>
+              <button id="forge-apply-btn" type="button" class="btn-primary">Save & Apply to Battle</button>
+              <button id="forge-close-btn" type="button" class="btn-ghost">Close</button>
+            </div>
+          </header>
+
+          <div class="forge-workspace">
+            <div class="forge-stage-col">
+              <div class="forge-stage-toolbar">
+                <div class="segmented-row compact">
+                  <button id="forge-mode-turntable" type="button" class="seg-btn is-active">Turntable 360°</button>
+                  <button id="forge-mode-sheet" type="button" class="seg-btn">8-Dir Sheet</button>
+                </div>
+                <button id="forge-toggle-super" type="button" class="forge-chip">Form: Base State</button>
+                <span id="forge-status-pill" class="forge-status">Drag to spin · Double-click to toggle turntable</span>
+              </div>
+              <div class="forge-canvas-wrap">
+                <canvas id="forge-preview-canvas" width="760" height="480"></canvas>
+              </div>
+              <div id="forge-pose-strip" class="forge-pose-strip"></div>
+            </div>
+
+            <aside id="forge-controls-body" class="forge-controls"></aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

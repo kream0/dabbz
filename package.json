@@ -1,0 +1,19 @@
+{
+  "name": "dabbz",
+  "version": "1.0.0",
+  "description": "DABBZ — Dragon Ball Z inspired 2D anime arena fighter built with Excalibur.js featuring 3 progressively unlockable abilities per character",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "excalibur": "1.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
