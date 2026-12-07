@@ -307,22 +307,24 @@ class TouchController {
       h: abH,
     }));
 
-    // Lower deck area: Left 360° Thumbstick + Right 5-Button Ergonomic Arcade Arc
-    const ctrlTop = abY + abH + 14;
-    const ctrlH = Math.max(150, h - ctrlTop - 12);
-    const midY = ctrlTop + ctrlH * 0.54;
+    // Lower deck area: Left 360° Thumbstick + Right 5-Button Ergonomic Arcade Cluster
+    // Keeps Left Thumb (x <= 42% w) and Right Thumb (x >= 55% w) cleanly separated!
+    const ctrlTop = abY + abH + 18;
+    const ctrlH = Math.max(180, h - ctrlTop - 16);
+    const midY = ctrlTop + ctrlH * 0.52;
 
-    const stickR = Math.min(64, Math.max(46, Math.round(Math.min(w * 0.165, ctrlH * 0.31))));
+    const stickR = Math.min(56, Math.max(44, Math.round(Math.min(w * 0.145, ctrlH * 0.26))));
     this.deckStickRest = {
-      x: Math.round(w * 0.23),
-      y: Math.round(midY + 4),
+      x: Math.round(w * 0.22),
+      y: Math.round(midY + 6),
       r: stickR,
     };
 
-    const atkR = Math.min(40, Math.max(30, Math.round(Math.min(w * 0.105, ctrlH * 0.21))));
-    const subR = Math.round(atkR * 0.82);
-    const rx = Math.round(w * 0.83);
-    const ry = Math.round(midY + 14);
+    const atkR = Math.min(38, Math.max(29, Math.round(Math.min(w * 0.095, ctrlH * 0.17))));
+    const subR = Math.round(atkR * 0.8);
+    const rx = Math.round(w * 0.84);
+    const ry = Math.round(midY + 24);
+    const innerX = Math.round(w * 0.64);
 
     this.deckButtons = [
       {
@@ -338,8 +340,8 @@ class TouchController {
       {
         action: 'heavy',
         label: 'HVY',
-        x: rx - atkR * 1.95,
-        y: ry - atkR * 1.05,
+        x: innerX,
+        y: ry - Math.round(atkR * 0.82),
         r: subR,
         bgSprite: 'mobile/button_hexagon',
         iconSprite: 'mobile/icon_burst',
@@ -348,8 +350,8 @@ class TouchController {
       {
         action: 'guard',
         label: 'GRD',
-        x: rx - atkR * 2.05,
-        y: ry + atkR * 0.72,
+        x: innerX,
+        y: ry + Math.round(atkR * 0.92),
         r: subR,
         bgSprite: 'mobile/button_diamond',
         accent: '#FACC15',
@@ -357,8 +359,8 @@ class TouchController {
       {
         action: 'charge',
         label: 'KI',
-        x: rx + atkR * 0.12,
-        y: ry - atkR * 2.15,
+        x: rx,
+        y: ry - Math.round(atkR * 2.15),
         r: subR,
         bgSprite: 'mobile/button_circle',
         iconSprite: 'mobile/icon_fire',
@@ -366,10 +368,10 @@ class TouchController {
       },
       {
         action: 'vanish',
-        label: 'VAN',
-        x: rx - atkR * 3.55,
-        y: ry - atkR * 0.15,
-        r: Math.round(subR * 0.9),
+        label: 'Z-VAN',
+        x: innerX,
+        y: ry - Math.round(atkR * 2.55),
+        r: Math.round(subR * 0.94),
         bgSprite: 'mobile/button_hexagon',
         iconSprite: 'mobile/icon_arrow_curved',
         accent: '#38BDF8',

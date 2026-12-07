@@ -38,8 +38,8 @@ body {
 
 #game-canvas {
   display: block;
-  width: min(100vw, calc(100dvh * 16 / 9));
-  height: min(100dvh, calc(100vw * 9 / 16));
+  width: min(100vw, calc(100dvh * 16 / 9)) !important;
+  height: min(100dvh, calc(100vw * 9 / 16)) !important;
   image-rendering: pixelated;
   box-shadow: 0 0 0 3px #1d1726, 0 28px 80px rgba(0, 0, 0, 0.85);
   cursor: pointer;
@@ -53,9 +53,9 @@ body {
 }
 
 #arcade-frame.is-portrait-deck #game-canvas {
-  width: 100vw;
-  height: calc(100vw * 9 / 16);
-  max-height: 46dvh;
+  width: 100vw !important;
+  height: calc(100vw * 9 / 16) !important;
+  max-height: 46dvh !important;
   box-shadow: 0 3px 0 #1d1726;
   flex-shrink: 0;
 }
