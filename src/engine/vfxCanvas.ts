@@ -492,7 +492,7 @@ export class VfxManager {
       ctx.translate(b.x, b.y);
       ctx.scale(b.scale * pop, b.scale * pop);
       ctx.globalAlpha = alpha;
-      ctx.font = '900 19px "Chakra Petch", sans-serif';
+      ctx.font = '26px "Bangers", sans-serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#1D1726';

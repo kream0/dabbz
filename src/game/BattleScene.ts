@@ -11,6 +11,7 @@ import type {
 } from '../data/types';
 import { VfxManager, type ActiveBeamVfx } from '../engine/vfxCanvas';
 import { AIController } from './AIController';
+import { BattleHudActor, type VictoryOverlayData } from './BattleHudActor';
 import {
   ARENA_GROUND_Y,
   ARENA_LEFT,
@@ -25,8 +26,6 @@ import { ProjectileActor } from './ProjectileActor';
 import { PropActor } from './PropActor';
 
 export interface BattleCallbacks {
-  onHudUpdate: (state: MatchHudState) => void;
-  onAbilityUnlocked: (ev: AbilityUnlockEvent) => void;
   onMatchEnd: (result: {
     winner: 1 | 2 | 0;
     p1Mastery: number;
@@ -34,7 +33,11 @@ export interface BattleCallbacks {
     p1ClashesWon: number;
     p2Mastery: number;
     config: MatchConfig;
-  }) => void;
+  }) => VictoryOverlayData;
+  onRematch: () => void;
+  onNextArcade: () => void;
+  onReturnSelect: () => void;
+  onOpenForge: () => void;
 }
 
 interface ActiveBeamState {
@@ -53,6 +56,7 @@ export class BattleScene extends ex.Scene {
 
   private arena!: ArenaConfig;
   private vfx = new VfxManager();
+  private hud!: BattleHudActor;
   private p1!: FighterActor;
   private p2!: FighterActor;
   private props: PropActor[] = [];
@@ -81,6 +85,8 @@ export class BattleScene extends ex.Scene {
   // Input edge tracking
   private prevKeys = new Set<ex.Keys>();
   private hudEmitAccum = 0;
+  private boundPointerDown?: (e: PointerEvent) => void;
+  private boundKeyDown?: (e: KeyboardEvent) => void;
 
   configure(
     config: MatchConfig,
@@ -96,6 +102,7 @@ export class BattleScene extends ex.Scene {
 
   setPaused(paused: boolean): void {
     this.paused = paused;
+    if (this.hud) this.hud.paused = paused;
   }
 
   /** Allows Training / Sandbox quick-unlock or style live update */
@@ -114,7 +121,7 @@ export class BattleScene extends ex.Scene {
     this.p2.ki = this.p2.maxKi;
   }
 
-  override onActivate(): void {
+  override onActivate(ctx: ex.SceneActivationContext): void {
     this.clear();
     this.vfx.clear();
     this.props = [];
@@ -133,6 +140,11 @@ export class BattleScene extends ex.Scene {
 
     this.arena = ARENAS[this.config.arenaId];
 
+    // Kick off CC0 battle music (or Boss track on Arcade Final Stage!)
+    soundEngine.setMusic(
+      this.config.mode === 'arcade' && (this.config.arcadeStage ?? 0) >= 2 ? 'boss' : 'battle'
+    );
+
     // 1. Arena Backdrop Excalibur Actor (z = 0)
     const backdrop = new ex.Actor({
       pos: ex.vec(640, 360),
@@ -147,7 +159,7 @@ export class BattleScene extends ex.Scene {
         width: 1280,
         height: 720,
         cache: true,
-        draw: (ctx) => this.drawArenaBackdrop(ctx, this.arena),
+        draw: (c) => this.drawArenaBackdrop(c, this.arena),
       })
     );
     this.add(backdrop);
@@ -166,7 +178,7 @@ export class BattleScene extends ex.Scene {
         width: 1280,
         height: 720,
         cache: false,
-        draw: (ctx) => this.vfx.drawBackLayer(ctx),
+        draw: (c) => this.vfx.drawBackLayer(c),
       })
     );
     this.add(backVfx);
@@ -200,14 +212,29 @@ export class BattleScene extends ex.Scene {
         width: 1280,
         height: 720,
         cache: false,
-        draw: (ctx) => {
+        draw: (c) => {
           const clashPt = this.getClashPoint();
-          this.vfx.drawFrontLayer(ctx, clashPt);
-          this.vfx.drawScreenOverlay(ctx, 1280, 720);
+          this.vfx.drawFrontLayer(c, clashPt);
+          this.vfx.drawScreenOverlay(c, 1280, 720);
         },
       })
     );
     this.add(frontVfx);
+
+    // 6. Pure-Canvas Screen-Space Sprite Battle HUD (z = 50, unaffected by camera zoom/shake!)
+    this.hud = new BattleHudActor();
+    this.hud.resetMatch();
+    this.hud.onTogglePause = () => this.setPaused(!this.paused);
+    this.hud.onRematch = () => this.callbacks.onRematch();
+    this.hud.onNextArcade = () => this.callbacks.onNextArcade();
+    this.hud.onReturnSelect = () => this.callbacks.onReturnSelect();
+    this.hud.onOpenForge = () => this.callbacks.onOpenForge();
+    this.hud.onTrainUnlock = () => {
+      this.unlockAllForPlayer(1);
+      this.unlockAllForPlayer(2);
+    };
+    this.hud.onTrainRefill = () => this.refillBoth();
+    this.add(this.hud);
 
     this.aiController =
       this.config.mode === 'versus2p' ? null : new AIController(this.config.difficulty);
@@ -215,6 +242,36 @@ export class BattleScene extends ex.Scene {
     this.camera.pos = ex.vec(640, 360);
     this.camera.zoom = 1;
     this.emitHud();
+
+    // Pointer clicks for HUD Sprite buttons, Pause menu, and Victory screen
+    const canvas = ctx.engine.canvas;
+    this.boundPointerDown = (e: PointerEvent) => {
+      soundEngine.unlock();
+      const rect = canvas.getBoundingClientRect();
+      const lx = ((e.clientX - rect.left) / rect.width) * 1280;
+      const ly = ((e.clientY - rect.top) / rect.height) * 720;
+      this.hud.handlePointerDown(lx, ly);
+    };
+    this.boundKeyDown = (e: KeyboardEvent) => {
+      soundEngine.unlock();
+      if (e.code === 'Escape' && !this.hud.victory) {
+        this.setPaused(!this.paused);
+        soundEngine.playUiClick();
+      } else if (e.code === 'KeyM') {
+        soundEngine.toggleMute();
+      } else if (e.code === 'Enter' && this.hud.victory) {
+        if (this.hud.victory.isArcadeNext) this.callbacks.onNextArcade();
+        else this.callbacks.onRematch();
+      }
+    };
+    canvas.addEventListener('pointerdown', this.boundPointerDown);
+    window.addEventListener('keydown', this.boundKeyDown);
+  }
+
+  override onDeactivate(ctx: ex.SceneActivationContext): void {
+    const canvas = ctx.engine.canvas;
+    if (this.boundPointerDown) canvas.removeEventListener('pointerdown', this.boundPointerDown);
+    if (this.boundKeyDown) window.removeEventListener('keydown', this.boundKeyDown);
   }
 
   private wireFighter(fighter: FighterActor): void {
@@ -230,8 +287,9 @@ export class BattleScene extends ex.Scene {
         this.shakeIntensity = Math.max(this.shakeIntensity, 14);
         this.vfx.speedlineIntensity = 1.0;
         this.hitstopTimer = 0.09;
+        soundEngine.setMusic('boss');
       }
-      this.callbacks.onAbilityUnlocked(ev);
+      this.hud.triggerUnlockBanner(ev);
     };
     fighter.onAuraEmit = (caster, charging) => {
       const col = caster.awakened ? caster.style.palette.superAura : caster.style.palette.aura;
@@ -1006,7 +1064,8 @@ export class BattleScene extends ex.Scene {
     const w = this.winner;
     setTimeout(() => {
       if (!this.roundOver) return;
-      this.callbacks.onMatchEnd({
+      soundEngine.playVictory(w === 1);
+      this.hud.victory = this.callbacks.onMatchEnd({
         winner: w,
         p1Mastery: this.p1.masteryXp,
         p1MaxCombo: this.p1.maxComboAchieved,
@@ -1048,7 +1107,8 @@ export class BattleScene extends ex.Scene {
   }
 
   private emitHud(): void {
-    this.callbacks.onHudUpdate({
+    if (!this.hud) return;
+    this.hud.state = {
       p1: this.p1.toHudSnapshot(),
       p2: this.p2.toHudSnapshot(),
       timer: Math.ceil(this.matchTimer),
@@ -1057,7 +1117,7 @@ export class BattleScene extends ex.Scene {
       clash: { ...this.clash },
       mode: this.config.mode,
       arcadeStage: this.config.arcadeStage ?? 0,
-    });
+    };
   }
 
   private drawArenaBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaConfig): void {

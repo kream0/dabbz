@@ -1,27 +1,145 @@
 /**
- * Procedural Web Audio synthesizer for crisp DBZ anime combat SFX!
- * Zero external files required — unlocks gracefully on first user interaction.
+ * Open-Source CC0 Audio & Music Engine
+ * Plays bundled CC0 Kenney/Freesound/OpenGameArt SFX via Web Audio AudioBuffers
+ * and loops CC0 Juhani Junkala arcade tracks (title, battle, boss/awakening).
  */
+
+type SfxId =
+  | 'punch_light'
+  | 'punch_heavy'
+  | 'heavy_smash'
+  | 'beam_blast'
+  | 'ko_drop'
+  | 'vanish'
+  | 'ki_blast'
+  | 'ki_charge'
+  | 'ability_unlock'
+  | 'awakening_thunder'
+  | 'deflect'
+  | 'ui_confirm'
+  | 'ui_move'
+  | 'prop_shatter'
+  | 'victory_fanfare'
+  | 'defeat_sting';
+
+export type MusicTrack = 'title' | 'battle' | 'boss' | 'none';
+
+const SFX_PATHS: Record<SfxId, string> = {
+  punch_light: './assets/audio/sfx/punch_light.ogg',
+  punch_heavy: './assets/audio/sfx/punch_heavy.ogg',
+  heavy_smash: './assets/audio/sfx/heavy_smash.ogg',
+  beam_blast: './assets/audio/sfx/beam_blast.ogg',
+  ko_drop: './assets/audio/sfx/ko_drop.ogg',
+  vanish: './assets/audio/sfx/vanish.ogg',
+  ki_blast: './assets/audio/sfx/ki_blast.ogg',
+  ki_charge: './assets/audio/sfx/ki_charge.ogg',
+  ability_unlock: './assets/audio/sfx/ability_unlock.ogg',
+  awakening_thunder: './assets/audio/sfx/awakening_thunder.wav',
+  deflect: './assets/audio/sfx/deflect.ogg',
+  ui_confirm: './assets/audio/sfx/ui_confirm.ogg',
+  ui_move: './assets/audio/sfx/ui_move.ogg',
+  prop_shatter: './assets/audio/sfx/prop_shatter.ogg',
+  victory_fanfare: './assets/audio/sfx/victory_fanfare.wav',
+  defeat_sting: './assets/audio/sfx/defeat_sting.wav',
+};
+
+const MUSIC_PATHS: Record<Exclude<MusicTrack, 'none'>, string> = {
+  title: './assets/audio/music/title_theme.ogg',
+  battle: './assets/audio/music/battle_theme.mp3',
+  boss: './assets/audio/music/boss_theme.ogg',
+};
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private buffers = new Map<SfxId, AudioBuffer>();
+  private loadingStarted = false;
   private muted = false;
+  private musicMuted = false;
+
+  private currentTrack: MusicTrack = 'none';
+  private desiredTrack: MusicTrack = 'title';
+  private bgmEl: HTMLAudioElement | null = null;
+  private unlocked = false;
   private lastChargeTick = 0;
 
+  /** Call on first user gesture (click / keydown) to unlock audio & start BGM cleanly */
+  unlock(): void {
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+    this.unlocked = true;
+    this.preloadAllSfx();
+    if (this.desiredTrack !== 'none' && this.currentTrack !== this.desiredTrack) {
+      this.startTrack(this.desiredTrack);
+    } else if (this.bgmEl && this.bgmEl.paused && !this.muted && !this.musicMuted) {
+      void this.bgmEl.play().catch(() => {});
+    }
+  }
+
   private ensureContext(): AudioContext | null {
-    if (this.muted) return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
     }
     return this.ctx;
   }
 
-  setMuted(mute: boolean): void {
-    this.muted = mute;
+  preloadAllSfx(): void {
+    if (this.loadingStarted) return;
+    this.loadingStarted = true;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    for (const [id, url] of Object.entries(SFX_PATHS) as [SfxId, string][]) {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('http'))))
+        .then((ab) => ctx.decodeAudioData(ab))
+        .then((buf) => {
+          this.buffers.set(id, buf);
+        })
+        .catch(() => {
+          // Graceful silence/fallback if audio format unsupported
+        });
+    }
+  }
+
+  setMusic(track: MusicTrack): void {
+    this.desiredTrack = track;
+    if (track === 'none') {
+      this.stopMusic();
+      return;
+    }
+    if (this.currentTrack === track && this.bgmEl && !this.bgmEl.paused) return;
+    if (this.unlocked) {
+      this.startTrack(track);
+    }
+  }
+
+  private startTrack(track: Exclude<MusicTrack, 'none'>): void {
+    if (this.bgmEl) {
+      this.bgmEl.pause();
+      this.bgmEl.currentTime = 0;
+    }
+    const audio = new Audio(MUSIC_PATHS[track]);
+    audio.loop = true;
+    audio.volume = this.muted || this.musicMuted ? 0 : track === 'title' ? 0.34 : 0.38;
+    this.bgmEl = audio;
+    this.currentTrack = track;
+    if (!this.muted && !this.musicMuted) {
+      void audio.play().catch(() => {});
+    }
+  }
+
+  stopMusic(): void {
+    if (this.bgmEl) {
+      this.bgmEl.pause();
+      this.bgmEl.currentTime = 0;
+    }
+    this.currentTrack = 'none';
   }
 
   isMuted(): boolean {
@@ -30,214 +148,94 @@ class SoundEngine {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
+    if (this.bgmEl) {
+      this.bgmEl.volume = this.muted || this.musicMuted ? 0 : 0.36;
+      if (this.muted) {
+        this.bgmEl.pause();
+      } else if (this.desiredTrack !== 'none') {
+        void this.bgmEl.play().catch(() => {});
+      }
+    }
     return this.muted;
   }
 
-  private playNoiseBurst(duration: number, freq: number, gainPeak: number): void {
+  private playBuffer(id: SfxId, volume = 0.5, rateJitter = 0.08, baseRate = 1.0): boolean {
+    if (this.muted) return true;
     const ctx = this.ensureContext();
-    if (!ctx) return;
-    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
-    const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < sampleCount; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+    const buf = this.buffers.get(id);
+    if (!ctx || !buf) return false;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = freq;
-    filter.Q.value = 1.1;
-
+    src.playbackRate.value = baseRate + (Math.random() - 0.5) * 2 * rateJitter;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
-    src.connect(filter);
-    filter.connect(gain);
+    gain.gain.value = volume;
+    src.connect(gain);
     gain.connect(ctx.destination);
     src.start();
+    return true;
   }
 
   playHit(heavy = false): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = heavy ? 'sawtooth' : 'triangle';
-    osc.frequency.setValueAtTime(heavy ? 185 : 260, now);
-    osc.frequency.exponentialRampToValueAtTime(heavy ? 36 : 58, now + (heavy ? 0.16 : 0.09));
-    gain.gain.setValueAtTime(heavy ? 0.24 : 0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.18 : 0.1));
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + (heavy ? 0.19 : 0.11));
-
-    this.playNoiseBurst(heavy ? 0.13 : 0.07, heavy ? 700 : 1200, heavy ? 0.18 : 0.1);
+    if (heavy) {
+      this.playBuffer('punch_heavy', 0.65, 0.09);
+      this.playBuffer('heavy_smash', 0.42, 0.06);
+    } else {
+      this.playBuffer('punch_light', 0.56, 0.12);
+    }
   }
 
   playVanish(): void {
-    // Classic DBZ "BWIP!" high-to-low-to-high teleport chirp
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(980, now);
-    osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
-    osc.frequency.exponentialRampToValueAtTime(1450, now + 0.11);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
+    this.playBuffer('vanish', 0.58, 0.07, 1.18);
   }
 
   playKiChargeTick(kiRatio: number): void {
     const nowMs = performance.now();
-    if (nowMs - this.lastChargeTick < 110) return;
+    if (nowMs - this.lastChargeTick < 190) return;
     this.lastChargeTick = nowMs;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    const baseFreq = 110 + kiRatio * 220;
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.linearRampToValueAtTime(baseFreq * 1.18, now + 0.1);
-    gain.gain.setValueAtTime(0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.12);
+    this.playBuffer('ki_charge', 0.24, 0.03, 0.85 + kiRatio * 0.45);
   }
 
   playKiBlast(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(760, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + 0.14);
-    gain.gain.setValueAtTime(0.1, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.16);
+    this.playBuffer('ki_blast', 0.48, 0.1, 1.05);
   }
 
   playBeamFire(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc2.type = 'triangle';
-    osc.frequency.setValueAtTime(440, now);
-    osc.frequency.exponentialRampToValueAtTime(92, now + 0.55);
-    osc2.frequency.setValueAtTime(880, now);
-    osc2.frequency.exponentialRampToValueAtTime(184, now + 0.55);
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-    osc.connect(gain);
-    osc2.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc2.start(now);
-    osc.stop(now + 0.62);
-    osc2.stop(now + 0.62);
-    this.playNoiseBurst(0.45, 450, 0.2);
+    this.playBuffer('beam_blast', 0.72, 0.04, 1.0);
+    this.playBuffer('awakening_thunder', 0.35, 0.04, 1.12);
   }
 
   playDeflect(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1240, now);
-    osc.frequency.exponentialRampToValueAtTime(1920, now + 0.12);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.19);
+    this.playBuffer('deflect', 0.62, 0.08, 1.25);
   }
 
   playAbilityUnlock(tier: 1 | 2 | 3): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = tier === 3 ? [330, 440, 554, 659, 880] : tier === 2 ? [392, 523, 659] : [330, 494];
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = tier === 3 ? 'sawtooth' : 'triangle';
-      const start = now + idx * 0.06;
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(tier === 3 ? 0.12 : 0.11, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.36);
-    });
+    this.playBuffer('ability_unlock', tier === 3 ? 0.78 : 0.58, 0.02, tier === 3 ? 1.12 : 0.95 + tier * 0.06);
     if (tier === 3) {
-      this.playNoiseBurst(0.38, 320, 0.22);
+      this.playBuffer('awakening_thunder', 0.65, 0.02, 1.0);
     }
   }
 
   playPropShatter(): void {
-    this.playNoiseBurst(0.24, 520, 0.18);
+    this.playBuffer('prop_shatter', 0.52, 0.12);
   }
 
   playKO(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(28, now + 0.75);
-    gain.gain.setValueAtTime(0.26, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.82);
-    this.playNoiseBurst(0.5, 280, 0.24);
+    this.playBuffer('ko_drop', 0.82, 0.03);
+  }
+
+  playVictory(won: boolean): void {
+    this.playBuffer(won ? 'victory_fanfare' : 'defeat_sting', 0.55, 0);
+  }
+
+  playUiMove(): void {
+    this.playBuffer('ui_move', 0.38, 0.05);
   }
 
   playUiClick(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(620, now);
-    osc.frequency.exponentialRampToValueAtTime(880, now + 0.045);
-    gain.gain.setValueAtTime(0.07, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
+    this.playBuffer('ui_confirm', 0.46, 0.04);
   }
 }
 
