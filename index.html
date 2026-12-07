@@ -2,11 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#060609" />
     <title>DABBZ // HYPER STACK</title>
     <meta
       name="description"
-      content="Excalibur.js 2D Dragon Ball Z inspired arcade fighter with real-time Parametric Sprite Stacking, 3 progressively unlockable abilities per fighter, Beam Clashes, and CC0 open-source sprites and music."
+      content="Excalibur.js 2D Dragon Ball Z inspired arcade fighter with real-time Parametric Sprite Stacking, 3 progressively unlockable abilities per fighter, ergonomic mobile touch controls, and CC0 open-source sprites and music."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,6 +24,8 @@
   <body>
     <main id="arcade-frame">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
+      <!-- Pure-canvas handheld controller deck shown automatically in mobile portrait orientation -->
+      <canvas id="mobile-deck-canvas" class="hidden" aria-label="Touch Arcade Controller"></canvas>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

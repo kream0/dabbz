@@ -47,6 +47,20 @@ const UI_SPRITE_FILES = [
   'dotRed',
   'dot_shadow',
   'cursor_pointer3D',
+  'mobile/joystick_circle_pad_a',
+  'mobile/joystick_circle_nub_a',
+  'mobile/button_circle',
+  'mobile/button_hexagon',
+  'mobile/button_diamond',
+  'mobile/button_bean',
+  'mobile/icon_burst',
+  'mobile/icon_fire',
+  'mobile/icon_hand',
+  'mobile/icon_arrow_curved',
+  'mobile/icon_lock',
+  'mobile/icon_music',
+  'mobile/icon_music_disabled',
+  'mobile/icon_pause',
 ] as const;
 
 export type UiSpriteName = (typeof UI_SPRITE_FILES)[number];

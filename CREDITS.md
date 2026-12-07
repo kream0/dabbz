@@ -18,6 +18,8 @@ All bundled audio, music, and UI sprite assets are **CC0 1.0 Public Domain** (or
 ## UI Sprites (CC0 1.0)
 - **Kenney UI Pack – Sci-Fi** (`public/assets/ui/*.png`) by **Kenney (kenney.nl)** — CC0 1.0
   - Horizontal 3-slice health/ki/mastery bar sprites (`barHorizontal_*`), metallic arcade panel plates (`metalPanel_*`, `glassPanel_*`), indicator pips (`dot*`), and arcade pointer (`cursor_pointer3D.png`).
+- **Kenney Mobile Controls** (`public/assets/ui/mobile/*.png`) by **Kenney (kenney.nl)** — CC0 1.0
+  - Tactile virtual thumbstick pad & nub (`joystick_circle_*`), circular/hex/diamond arcade buttons (`button_*`), and combat/audio icons (`icon_*`).
 
 ## Fonts (SIL Open Font License 1.1)
 - **Bangers** (Vernon Adams) — Shonen / DBZ arcade comic display lettering

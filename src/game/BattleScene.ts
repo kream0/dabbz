@@ -24,6 +24,7 @@ import {
 } from './FighterActor';
 import { ProjectileActor } from './ProjectileActor';
 import { PropActor } from './PropActor';
+import { touchController } from './TouchController';
 
 export interface BattleCallbacks {
   onMatchEnd: (result: {
@@ -241,6 +242,7 @@ export class BattleScene extends ex.Scene {
 
     this.camera.pos = ex.vec(640, 360);
     this.camera.zoom = 1;
+    touchController.setInBattle(true);
     this.emitHud();
 
     // Pointer clicks for HUD Sprite buttons, Pause menu, and Victory screen
@@ -269,6 +271,7 @@ export class BattleScene extends ex.Scene {
   }
 
   override onDeactivate(ctx: ex.SceneActivationContext): void {
+    touchController.setInBattle(false);
     const canvas = ctx.engine.canvas;
     if (this.boundPointerDown) canvas.removeEventListener('pointerdown', this.boundPointerDown);
     if (this.boundKeyDown) window.removeEventListener('keydown', this.boundKeyDown);
@@ -281,6 +284,7 @@ export class BattleScene extends ex.Scene {
     fighter.onVanish = (caster) => this.handleVanish(caster);
     fighter.onAbilityUnlocked = (ev) => {
       soundEngine.playAbilityUnlock(ev.tier);
+      touchController.haptic(ev.tier === 3 ? [35, 30, 60] : 28);
       this.vfx.triggerFlash(ev.tier === 3 ? '#FDE047' : ev.ability.accentColor, ev.tier === 3 ? 0.55 : 0.28);
       this.vfx.spawnHitSparks(fighter.pos.x, fighter.pos.y - 50, ev.ability.accentColor, ev.tier === 3 ? 28 : 16, true);
       if (ev.tier === 3) {
@@ -777,6 +781,9 @@ export class BattleScene extends ex.Scene {
     }
 
     const p1Input = this.roundOver ? emptyInput() : this.readKeyboard(engine, 1);
+    if (!this.roundOver) {
+      touchController.mergeIntoInput(p1Input);
+    }
     const p2Input = this.roundOver
       ? emptyInput()
       : this.aiController
@@ -1108,7 +1115,7 @@ export class BattleScene extends ex.Scene {
 
   private emitHud(): void {
     if (!this.hud) return;
-    this.hud.state = {
+    const snap: MatchHudState = {
       p1: this.p1.toHudSnapshot(),
       p2: this.p2.toHudSnapshot(),
       timer: Math.ceil(this.matchTimer),
@@ -1118,6 +1125,8 @@ export class BattleScene extends ex.Scene {
       mode: this.config.mode,
       arcadeStage: this.config.arcadeStage ?? 0,
     };
+    this.hud.state = snap;
+    touchController.setHudState(snap);
   }
 
   private drawArenaBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaConfig): void {

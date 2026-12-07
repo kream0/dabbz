@@ -10,6 +10,7 @@ import {
   drawSpriteBar,
 } from '../engine/uiSprites';
 import type { AbilityUnlockEvent } from './FighterActor';
+import { touchController } from './TouchController';
 
 export interface HudHitZone {
   id: string;
@@ -33,8 +34,8 @@ export interface VictoryOverlayData {
 /**
  * 100% Pure-Canvas Excalibur ScreenElement HUD (Zero HTML elements!).
  * Renders CC0 Kenney 3-slice sprite bars, metallic plates, Dragon Spheres,
- * chained ability medallions, comic unlock banners, Beam Clash meter,
- * Pause menu, and Victory screen directly in screen space.
+ * chained ability medallions, ergonomic mobile touch gamepad overlay,
+ * comic unlock banners, Beam Clash meter, Pause menu, and Victory screen.
  */
 export class BattleHudActor extends ex.ScreenElement {
   state: MatchHudState | null = null;
@@ -128,8 +129,8 @@ export class BattleHudActor extends ex.ScreenElement {
     this.drawFighterTopBar(ctx, 1, s.p1, this.p1HpTrail);
     this.drawFighterTopBar(ctx, 2, s.p2, this.p2HpTrail);
 
-    // --- TOP CENTER ARCADE ROUND CLOCK + SOUND / PAUSE SPRITE BUTTONS ---
-    drawNineSlicePanel(ctx, 'metalPanel_plate', 574, 12, 132, 92, 0.95, 'rgba(14, 12, 22, 0.9)');
+    // --- TOP CENTER ARCADE ROUND CLOCK + SOUND / PAD / MENU SPRITE BUTTONS ---
+    drawNineSlicePanel(ctx, 'metalPanel_plate', 566, 12, 148, 92, 0.95, 'rgba(14, 12, 22, 0.9)');
     const modeLabel =
       s.mode === 'arcade'
         ? `STAGE ${s.arcadeStage + 1}/3`
@@ -138,7 +139,7 @@ export class BattleHudActor extends ex.ScreenElement {
           : s.mode === 'training'
             ? 'TRAINING'
             : 'ESCALATION';
-    drawDbzText(ctx, modeLabel, 640, 26, 11, {
+    drawDbzText(ctx, modeLabel, 640, 25, 11, {
       align: 'center',
       font: 'russo',
       fill: '#94A3B8',
@@ -146,7 +147,7 @@ export class BattleHudActor extends ex.ScreenElement {
       shadowOffset: 1,
       slant: 0,
     });
-    drawDbzText(ctx, s.mode === 'training' ? '∞' : String(s.timer).padStart(2, '0'), 640, 56, 44, {
+    drawDbzText(ctx, s.mode === 'training' ? '∞' : String(s.timer).padStart(2, '0'), 640, 54, 42, {
       align: 'center',
       font: 'bangers',
       fill: s.timer <= 15 && s.mode !== 'training' ? 'crimson-power' : 'gold-flame',
@@ -154,43 +155,50 @@ export class BattleHudActor extends ex.ScreenElement {
       shadowOffset: 3,
     });
 
-    // Clickable Sound & Pause sprite tabs
-    drawNineSlicePanel(ctx, 'glassPanel_corners', 582, 78, 54, 22, 0.9);
-    drawDbzText(ctx, soundEngine.isMuted() ? 'MUTE' : 'BGM', 609, 90, 10, {
-      align: 'center',
-      font: 'russo',
-      fill: soundEngine.isMuted() ? '#FCA5A5' : '#FDE047',
-      strokeWidth: 3,
-      slant: 0,
-    });
-    this.hitZones.push({
-      id: 'hud_mute',
-      x: 582,
-      y: 78,
-      w: 54,
-      h: 22,
-      onClick: () => soundEngine.toggleMute(),
-    });
-
-    drawNineSlicePanel(ctx, 'glassPanel_corners', 644, 78, 54, 22, 0.9);
-    drawDbzText(ctx, 'MENU', 671, 90, 10, {
-      align: 'center',
-      font: 'russo',
-      fill: '#F4F1EA',
-      strokeWidth: 3,
-      slant: 0,
-    });
-    this.hitZones.push({
-      id: 'hud_pause',
-      x: 644,
-      y: 78,
-      w: 54,
-      h: 22,
-      onClick: () => {
-        soundEngine.playUiClick();
-        this.onTogglePause?.();
+    // Clickable Sound, Touch-Pad, and Menu sprite tabs
+    const miniBtns = [
+      {
+        id: 'hud_mute',
+        x: 572,
+        w: 42,
+        txt: soundEngine.isMuted() ? 'OFF' : 'BGM',
+        col: soundEngine.isMuted() ? '#FCA5A5' : '#FDE047',
+        fn: () => soundEngine.toggleMute(),
       },
-    });
+      {
+        id: 'hud_pad',
+        x: 618,
+        w: 44,
+        txt: 'PAD',
+        col: touchController.isPadEnabled() ? '#38BDF8' : '#94A3B8',
+        fn: () => {
+          soundEngine.playUiClick();
+          touchController.togglePad();
+        },
+      },
+      {
+        id: 'hud_pause',
+        x: 666,
+        w: 42,
+        txt: 'MENU',
+        col: '#F4F1EA',
+        fn: () => {
+          soundEngine.playUiClick();
+          this.onTogglePause?.();
+        },
+      },
+    ];
+    for (const b of miniBtns) {
+      drawNineSlicePanel(ctx, 'glassPanel_corners', b.x, 78, b.w, 22, 0.9);
+      drawDbzText(ctx, b.txt, b.x + b.w * 0.5, 90, 9, {
+        align: 'center',
+        font: 'russo',
+        fill: b.col,
+        strokeWidth: 3,
+        slant: 0,
+      });
+      this.hitZones.push({ id: b.id, x: b.x, y: 78, w: b.w, h: 22, onClick: b.fn });
+    }
 
     // Training Dojo Quick Sprite Buttons (cleanly below clock!)
     if (s.mode === 'training' && !this.paused && !this.victory) {
@@ -235,19 +243,25 @@ export class BattleHudActor extends ex.ScreenElement {
       });
     }
 
-    // --- BOTTOM 3 PROGRESSIVELY UNLOCKABLE ABILITY MEDALLIONS (P1 & P2) ---
-    this.drawAbilityDock(ctx, 1, s.p1, s.mode === 'versus2p');
-    this.drawAbilityDock(ctx, 2, s.p2, s.mode === 'versus2p');
-
-    // Compact bottom-center controls keystrip (subtle console bar)
-    drawDbzText(ctx, 'WASD FLY · J/K COMBO · L CHARGE · SPACE GUARD · SHIFT VANISH · U/I/O ABILITIES', 640, 704, 11, {
-      align: 'center',
-      font: 'russo',
-      fill: 'rgba(244, 241, 234, 0.72)',
-      strokeWidth: 3,
-      shadowOffset: 1,
-      slant: 0,
-    });
+    // --- BOTTOM CONTROLS / ABILITY DOCKS (ADAPTS SEAMLESSLY FOR DESKTOP vs MOBILE!) ---
+    if (touchController.isLandscapeOverlayActive() && !this.paused && !this.victory) {
+      // Landscape mobile/tablet: Floating Left Joystick + Right Arcade Arc + Direct-Tap Center Abilities!
+      touchController.drawLandscapeOverlay(ctx, s);
+    } else if (touchController.isPortraitDeckActive()) {
+      // Portrait handheld mode: Top 16:9 battlefield stays 100% unobstructed (controls live on bottom deck!)
+    } else {
+      // Desktop keyboard HUD: Dual P1 & P2 Ability Medallion Docks + compact keystrip
+      this.drawAbilityDock(ctx, 1, s.p1, s.mode === 'versus2p');
+      this.drawAbilityDock(ctx, 2, s.p2, s.mode === 'versus2p');
+      drawDbzText(ctx, 'WASD FLY · J/K COMBO · L CHARGE · SPACE GUARD · SHIFT VANISH · U/I/O ABILITIES', 640, 704, 11, {
+        align: 'center',
+        font: 'russo',
+        fill: 'rgba(244, 241, 234, 0.72)',
+        strokeWidth: 3,
+        shadowOffset: 1,
+        slant: 0,
+      });
+    }
 
     // --- COMIC ABILITY UNLOCK / AWAKENING SLASH BANNER ---
     if (this.unlockEvent && this.unlockTimer > 0) {

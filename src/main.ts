@@ -12,6 +12,7 @@ import { uiSprites } from './engine/uiSprites';
 import { BattleScene } from './game/BattleScene';
 import { ForgeScene } from './game/ForgeScene';
 import { TitleSelectScene } from './game/TitleSelectScene';
+import { touchController } from './game/TouchController';
 
 const profile = loadDojoProfile();
 uiSprites.preload();
@@ -29,6 +30,8 @@ const engine = new ex.Engine({
   suppressPlayButton: true,
   backgroundColor: ex.Color.fromHex('#0B0A14'),
 });
+
+touchController.init(engine.canvas);
 
 const titleSelectScene = new TitleSelectScene();
 const forgeScene = new ForgeScene();
