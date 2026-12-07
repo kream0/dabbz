@@ -332,11 +332,11 @@ export class TitleSelectScene extends ex.Scene {
   private renderTitleScreen(ctx: CanvasRenderingContext2D): void {
     this.drawAtmosphericStageBg(ctx, 'namek');
 
-    // Orbiting 7 Dragon Spheres behind the title logo!
+    // Orbiting 7 Dragon Spheres framing the title logo!
     for (let i = 0; i < 7; i++) {
       const ang = this.animTime * 0.55 + (i / 7) * Math.PI * 2;
-      const sx = 640 + Math.cos(ang) * 265;
-      const sy = 178 + Math.sin(ang) * 62;
+      const sx = 640 + Math.cos(ang) * 332;
+      const sy = 184 + Math.sin(ang) * 86;
       drawDragonStar(ctx, sx, sy, 15, i + 1, true);
     }
 
@@ -555,13 +555,13 @@ export class TitleSelectScene extends ex.Scene {
       squashX: 1,
       squashY: 1,
     });
-    renderVoxelStackToContext(ctx, v1, 330, 482, {
+    renderVoxelStackToContext(ctx, v1, 330, 488, {
       yaw: yaw1,
       shading: p1Style.shading,
       lightAngleDeg: p1Style.lightAngleDeg,
       outlineColor: p1Style.palette.outline,
       outlineThickness: p1Style.outlineThickness,
-      scale: 7,
+      scale: 6,
       drawShadow: true,
     });
 
@@ -578,13 +578,13 @@ export class TitleSelectScene extends ex.Scene {
       squashX: 1,
       squashY: 1,
     });
-    renderVoxelStackToContext(ctx, v2, 950, 482, {
+    renderVoxelStackToContext(ctx, v2, 950, 488, {
       yaw: yaw2,
       shading: p2Style.shading,
       lightAngleDeg: p2Style.lightAngleDeg,
       outlineColor: p2Style.palette.outline,
       outlineThickness: p2Style.outlineThickness,
-      scale: 7,
+      scale: 6,
       drawShadow: true,
     });
 
@@ -612,15 +612,15 @@ export class TitleSelectScene extends ex.Scene {
       },
     });
 
-    // Fighter Names & Dojo Ranks floating seamlessly above each fighter
-    drawDbzText(ctx, `P1 · ${p1.name}`, 330, 122, 54, {
+    // Fighter Names & Dojo Ranks floating cleanly above each fighter (clear of tall Super hair!)
+    drawDbzText(ctx, `P1 · ${p1.name}`, 330, 102, 52, {
       align: 'center',
       font: 'bangers',
       fill: this.activeSlot === 1 ? 'gold-flame' : '#F4F1EA',
       strokeWidth: 9,
       shadowOffset: 5,
     });
-    drawDbzText(ctx, `${p1.archetype.toUpperCase()}  ·  RANK ${p1Rec.rank}`, 330, 158, 15, {
+    drawDbzText(ctx, `${p1.archetype.toUpperCase()}  ·  RANK ${p1Rec.rank}`, 330, 138, 15, {
       align: 'center',
       font: 'russo',
       fill: '#CBD5E1',
@@ -630,14 +630,14 @@ export class TitleSelectScene extends ex.Scene {
     });
 
     const p2Heading = this.mode === 'arcade' ? 'GAUNTLET RIVAL' : `P2 · ${p2.name}`;
-    drawDbzText(ctx, p2Heading, 950, 122, 54, {
+    drawDbzText(ctx, p2Heading, 950, 102, 52, {
       align: 'center',
       font: 'bangers',
       fill: this.activeSlot === 2 ? 'gold-flame' : '#F4F1EA',
       strokeWidth: 9,
       shadowOffset: 5,
     });
-    drawDbzText(ctx, `${p2.archetype.toUpperCase()}  ·  RANK ${p2Rec.rank}`, 950, 158, 15, {
+    drawDbzText(ctx, `${p2.archetype.toUpperCase()}  ·  RANK ${p2Rec.rank}`, 950, 138, 15, {
       align: 'center',
       font: 'russo',
       fill: '#CBD5E1',
@@ -792,7 +792,7 @@ export class TitleSelectScene extends ex.Scene {
             : 'metalPanel_plate';
       drawNineSlicePanel(ctx, panelKey, tx, stripY, tileW, tileH, 0.96, 'rgba(16, 14, 26, 0.9)');
 
-      // Mini voxel fighter bust inside the medallion!
+      // Mini voxel fighter bust cleanly clipped inside the metallic portrait frame!
       const st = getActiveFighterStyle(this.profile, f.id);
       const miniVox = buildFighterVoxels(f.id, st, {
         pose: 'idle',
@@ -807,7 +807,11 @@ export class TitleSelectScene extends ex.Scene {
         squashX: 1,
         squashY: 1,
       });
-      renderVoxelStackToContext(ctx, miniVox, tx + tileW * 0.5, stripY + 80, {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(tx + 6, stripY + 6, tileW - 12, tileH - 12);
+      ctx.clip();
+      renderVoxelStackToContext(ctx, miniVox, tx + tileW * 0.5, stripY + 86, {
         yaw: 0.4,
         shading: st.shading,
         lightAngleDeg: st.lightAngleDeg,
@@ -816,6 +820,7 @@ export class TitleSelectScene extends ex.Scene {
         scale: 2,
         drawShadow: false,
       });
+      ctx.restore();
 
       drawDbzText(ctx, f.name, tx + tileW * 0.5, stripY + 90, 22, {
         align: 'center',

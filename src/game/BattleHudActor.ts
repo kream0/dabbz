@@ -417,11 +417,11 @@ export class BattleHudActor extends ex.ScreenElement {
     is2P: boolean
   ): void {
     const fighter = FIGHTERS[snap.id];
-    const cardW = 148;
+    const cardW = 170;
     const cardH = 66;
     const gap = 8;
     const y = 622;
-    const baseX = slot === 1 ? 20 : 1280 - 20 - (cardW * 3 + gap * 2);
+    const baseX = slot === 1 ? 18 : 1280 - 18 - (cardW * 3 + gap * 2);
 
     fighter.abilities.forEach((ab, idx) => {
       const x = baseX + idx * (cardW + gap);
@@ -454,14 +454,14 @@ export class BattleHudActor extends ex.ScreenElement {
 
       // Move Name & Key Badge
       const keyTxt = slot === 1 ? ab.keyHintP1 : is2P ? `N${idx + 4}` : 'AI';
-      drawDbzText(ctx, ab.shortName, x + 46, y + 18, 17, {
+      drawDbzText(ctx, ab.shortName, x + 46, y + 18, 16, {
         align: 'left',
         font: 'bangers',
         fill: ready ? 'gold-flame' : unlocked ? '#F4F1EA' : '#94A3B8',
         strokeWidth: 4,
         shadowOffset: 2,
       });
-      drawDbzText(ctx, keyTxt, x + cardW - 12, y + 18, 13, {
+      drawDbzText(ctx, keyTxt, x + cardW - 11, y + 18, 12, {
         align: 'right',
         font: 'russo',
         fill: ready ? '#FFD83B' : '#94A3B8',
