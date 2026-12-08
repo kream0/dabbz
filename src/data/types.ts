@@ -1,7 +1,7 @@
 export type FighterId = 'kairo' | 'vexor' | 'zelos' | 'kryos';
 export type ArenaId = 'namek' | 'tournament' | 'hyperbolic';
 export type GameMode = 'escalation' | 'arcade' | 'versus2p' | 'training';
-export type AIDifficulty = 'fighter' | 'warrior' | 'ascended';
+export type AIDifficulty = 'rookie' | 'normal' | 'warrior' | 'elite' | 'demonic';
 
 export type AbilitySlotIndex = 0 | 1 | 2;
 

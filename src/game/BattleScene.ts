@@ -10,7 +10,7 @@ import type {
   ParametricStyle,
 } from '../data/types';
 import { VfxManager, type ActiveBeamVfx } from '../engine/vfxCanvas';
-import { AIController } from './AIController';
+import { AIController, getAiClashInterval } from './AIController';
 import { BattleHudActor, type VictoryOverlayData } from './BattleHudActor';
 import {
   ARENA_GROUND_Y,
@@ -862,8 +862,7 @@ export class BattleScene extends ex.Scene {
     if (this.aiController) {
       this.clashAiPushTimer -= dt;
       if (this.clashAiPushTimer <= 0) {
-        this.clashAiPushTimer =
-          this.config.difficulty === 'ascended' ? 0.12 : this.config.difficulty === 'warrior' ? 0.19 : 0.28;
+        this.clashAiPushTimer = getAiClashInterval(this.config.difficulty);
         this.clash.balance -= 0.11;
       }
     } else if (

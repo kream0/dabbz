@@ -20,6 +20,7 @@ import {
   drawNineSlicePanel,
   uiSprites,
 } from '../engine/uiSprites';
+import { AI_DIFFICULTY_ORDER, AI_PROFILES } from './AIController';
 
 interface HitRect {
   id: string;
@@ -39,7 +40,7 @@ const TITLE_MODES: { id: GameMode | 'forge'; label: string; sub: string }[] = [
   { id: 'forge', label: 'VOXEL FORGE', sub: 'PARAMETRIC 3D SPRITE-STACK STUDIO' },
 ];
 
-const DIFFICULTIES: AIDifficulty[] = ['fighter', 'warrior', 'ascended'];
+const DIFFICULTIES: readonly AIDifficulty[] = AI_DIFFICULTY_ORDER;
 
 export class TitleSelectScene extends ex.Scene {
   private profile!: DojoProfile;
@@ -50,7 +51,7 @@ export class TitleSelectScene extends ex.Scene {
   private titleIndex = 0;
 
   private mode: GameMode = 'escalation';
-  private difficulty: AIDifficulty = 'warrior';
+  private difficulty: AIDifficulty = 'normal';
   private p1Id: FighterId = 'kairo';
   private p2Id: FighterId = 'vexor';
   private arenaIndex = 0;
@@ -714,25 +715,33 @@ export class TitleSelectScene extends ex.Scene {
       },
     });
 
-    // Mode + Difficulty cycler
+    // Mode + 5-Tier Difficulty cycler
+    const diffProf = AI_PROFILES[this.difficulty];
+    const stars = '★'.repeat(diffProf.stars) + '☆'.repeat(5 - diffProf.stars);
     const modeText =
       this.mode === 'versus2p'
         ? '2P LOCAL VERSUS'
-        : `${this.mode.toUpperCase()} · AI ${this.difficulty.toUpperCase()}`;
-    drawNineSlicePanel(ctx, 'metalPanel_blueCorner', 158, 20, 310, 40, 0.92);
-    drawDbzText(ctx, `◄  ${modeText}  ►`, 313, 41, 15, {
+        : `${this.mode.toUpperCase()} · ${diffProf.label} ${stars}`;
+    const diffPanel =
+      this.difficulty === 'demonic'
+        ? 'metalPanel_redCorner'
+        : this.difficulty === 'elite'
+          ? 'metalPanel_yellowCorner'
+          : 'metalPanel_blueCorner';
+    drawNineSlicePanel(ctx, diffPanel, 156, 20, 356, 40, 0.92);
+    drawDbzText(ctx, `◄  ${modeText}  ►`, 334, 41, 14, {
       align: 'center',
       font: 'russo',
-      fill: '#E0F2FE',
+      fill: this.difficulty === 'demonic' ? '#FCA5A5' : '#E0F2FE',
       strokeWidth: 4,
       shadowOffset: 1,
       slant: 0,
     });
     this.hitRects.push({
       id: 'cycle_diff',
-      x: 158,
+      x: 156,
       y: 20,
-      w: 310,
+      w: 356,
       h: 40,
       onClick: () => {
         soundEngine.playUiMove();
